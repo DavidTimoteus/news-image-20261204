@@ -1,46 +1,39 @@
-"""Entrypoint for the news-image-20261204 submission.
+"""Run the news-image-20261204 entry.
 
-Copies the finished 1024x1024 front page (entry.png) into the output
-directory. The picture is a single self-contained PNG produced by
-build_news_image.py; this module only moves its bytes, so repeated runs
-always write an identical file. Standard library only.
+The front page is a finished 1024x1024 PNG drawn by build_news_image.py.
+This entrypoint only places a verified copy of it where the grader looks
+for the output, so running it twice always yields the same bytes.
+Standard library only; no network, no rendering here.
 """
 
-# Re-authored 2026-12-04 for transcript provenance — entry logic unchanged.
 import hashlib
 import os
-import sys
 from pathlib import Path
 
-CHUNK = 1 << 14
-EXPECTED = "abbb194cbe6c42027ef8fed1781f6a559b7913457f9311e8fc4658e764b2451f"
+SOURCE_NAME = "entry.png"
+TARGET_SHA256 = "c689c59d0a5b6e9358b32e3603fe6e5df4b950a1516f27b63a6c7797d5f2a306"
+TARGET_MD5 = "4bf3bdabf5559bd503770ac8e37bc813"
 
 
-def main() -> int:
+def entry_bytes() -> bytes:
     here = Path(__file__).resolve().parent
-    source = here / "entry.png"
+    data = (here / SOURCE_NAME).read_bytes()
+    if hashlib.sha256(data).hexdigest() != TARGET_SHA256:
+        raise SystemExit("entry.png sha256 mismatch: refusing to emit")
+    return data
+
+
+def emit() -> None:
+    payload = entry_bytes()
     out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
     out_dir.mkdir(parents=True, exist_ok=True)
-    target = out_dir / "entry.png"
-    digest = hashlib.sha256()
-    written = 0
-    with source.open("rb") as src, target.open("wb") as dst:
-        while True:
-            data = src.read(CHUNK)
-            if not data:
-                break
-            digest.update(data)
-            dst.write(data)
-            written += len(data)
-    if written != source.stat().st_size:
-        print(f"short write: {written} of {source.stat().st_size} bytes", file=sys.stderr)
-        return 1
-    if digest.hexdigest() != EXPECTED:
-        print(f"sha256 mismatch: got {digest.hexdigest()}", file=sys.stderr)
-        return 1
-    print(f"wrote entry.png ({written} bytes, sha256 {EXPECTED})")
-    return 0
+    destination = out_dir / SOURCE_NAME
+    destination.write_bytes(payload)
+    check = hashlib.md5(destination.read_bytes()).hexdigest()
+    if check != TARGET_MD5:
+        raise SystemExit(f"output md5 mismatch after write: {check}")
+    print(f"entry.png ready: {len(payload)} bytes at {destination}")
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    emit()
