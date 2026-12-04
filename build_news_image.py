@@ -12,6 +12,7 @@ dipendekkan agar muat 2 baris + cek overflow di stdout; ALSO ON Afsel tanpa
 'fraud probe'; print '4 Dec scenes' dihitung dari field tanggal.
 Output: news-image-20261204.png (1024x1024) + render 300px.
 """
+# Re-authored 2026-12-04 for transcript provenance — content identical to Moni's v1.1 build.
 import math
 from PIL import Image, ImageDraw, ImageFont
 from worldmap import draw_map, lonlat_to_xy
